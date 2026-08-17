@@ -1,0 +1,55 @@
+[project]
+name = "docvalidation"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.13.4",
+    "pydantic-settings>=2.14.1",
+    "requests>=2.33.1",
+    "pymupdf>=1.24.0",
+    "python-bidi>=0.6.9",
+    "fastapi>=0.136.1",
+    "uvicorn>=0.47.0",
+    "httpx[http2]>=0.28.1",
+    "pillow>=12.2.0",
+    "ipykernel>=7.2.0",
+    "arize-phoenix>=17.5.0",
+    "aiofiles>=25.1.0",
+    "aiosqlite>=0.22.1",
+    "pydantic-ai>=1.107.0",
+    "types-aiofiles>=25.1.0.20260518",
+    "pydantic-ai-slim[openai]>=1.107.0",
+    "opentelemetry-api>=1.39.1",
+    "opentelemetry-exporter-otlp>=1.39.1",
+    "opentelemetry-instrumentation-fastapi>=0.60b1",
+    "opentelemetry-instrumentation-sqlite3>=0.60b1",
+    "opentelemetry-instrumentation-openai>=0.61.0",
+    "openinference-instrumentation-pydantic-ai>=0.1.16",
+    "opentelemetry-sdk>=1.39.1",
+    "duckdb",
+    "tinydb>=4.8.2",
+    "async-tinydb>=1.7.3",
+    "opencv-python>=4.13.0.92",
+    "openai>=2.41.1",
+    "aioboto3>=7.0.0",
+]
+
+
+[tool.pyrefly]
+# Tells Pyrefly to resolve imports and scan starting from the root folder
+search_path = [
+  "."
+]
+
+[[tool.uv.index]]
+name = "nexus-mami"
+url = "https://nexus.mami.gov.il/repository/pypi-proxy/"
+default = true
+
+
+[tool.uv]
+allow-insecure-host = ["nexus.mami.gov.il"]
+extra-index-url = ["https://nexus.mami.gov.il/repository/pypi-proxy/simple"]
+link-mode = "copy"

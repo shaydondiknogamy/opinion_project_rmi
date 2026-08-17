@@ -1,0 +1,425 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Tzrufa",
+    "description": "API for extracting information from Request For Proposal (RFP) documents and performing logical validation of the extracted data to ensure compliance and accuracy.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/get_result/{doc_name}": {
+      "get": {
+        "summary": "Get Result",
+        "description": "Retrieves the validation result for a specific document.\n\nArgs:\n    doc_name (str): The name of the document.\n\nReturns:\n    DocumentValidationResult: The validation result.\n\nRaises:\n    HTTPException: 404 if the result is not found.",
+        "operationId": "get_result_get_result__doc_name__get",
+        "parameters": [
+          {
+            "name": "doc_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentValidationResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NotFound": {
+                    "value": {
+                      "status": "error",
+                      "error_type": "not_found",
+                      "message": "The validation result for the specified document was not found."
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessMichrazErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "InternalServerError": {
+                    "value": {
+                      "status": "error",
+                      "error_type": "internal_error",
+                      "message": "An unexpected error occurred on the server."
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessMichrazErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/process-michraz": {
+      "post": {
+        "summary": "Process Michraz",
+        "description": "Triggers the processing pipeline for a specific Michraz.\n\nThis endpoint accepts a michrazId, fetches the relevant tender data,\nand initiates a background process to extract text and validate the information.\n\nArgs:\n    request (MichrazRequest): The request body containing the michrazId.\n    background_tasks (BackgroundTasks): FastAPI background tasks to run the pipeline worker.\n\nReturns:\n    JSONResponse: A response indicating that the processing request has been accepted (202).\n\nRaises:\n    HTTPException: 400 if a validation error occurs.\n    HTTPException: 408 if the request times out.\n    HTTPException: 422 if the content is unprocessable.\n    HTTPException: 500 if an internal server error occurs.",
+        "operationId": "process_michraz_process_michraz_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MichrazRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessMichrazResponse"
+                },
+                "examples": {
+                  "SuccessResponse": {
+                    "value": {
+                      "status": "accepted",
+                      "message": "Process Accepted"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessMichrazErrorResponse"
+                },
+                "examples": {
+                  "ValidationError": {
+                    "value": {
+                      "status": "error",
+                      "error_type": "validation_error",
+                      "message": "The provided michrazId is invalid."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Request Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessMichrazErrorResponse"
+                },
+                "examples": {
+                  "TimeoutError": {
+                    "value": {
+                      "status": "error",
+                      "error_type": "timeout_error",
+                      "message": "The request to fetch michraz data timed out."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessMichrazErrorResponse"
+                },
+                "examples": {
+                  "UnprocessableEntity": {
+                    "value": {
+                      "status": "error",
+                      "error_type": "validation_error",
+                      "message": "The server cannot process the request due to a semantic error."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessMichrazErrorResponse"
+                },
+                "examples": {
+                  "InternalServerError": {
+                    "value": {
+                      "status": "error",
+                      "error_type": "internal_error",
+                      "message": "An unexpected error occurred on the server."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "DocumentValidationResult": {
+        "properties": {
+          "RequestId": {
+            "type": "string",
+            "title": "Requestid",
+            "description": "The unique identifier of the validation request"
+          },
+          "DocumentGuid": {
+            "type": "string",
+            "title": "Documentguid",
+            "description": "The name of the validated document"
+          },
+          "Properties": {
+            "items": {
+              "$ref": "#/components/schemas/PropertyValidationResult"
+            },
+            "type": "array",
+            "title": "Properties",
+            "description": "The list of property validation results",
+            "default": []
+          },
+          "ErrorCode": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errorcode",
+            "description": "Error code if processing failed"
+          },
+          "ErrorMessage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errormessage",
+            "description": "Error message if processing failed"
+          },
+          "ProcessingTime": {
+            "type": "number",
+            "title": "Processingtime",
+            "description": "Total time it took for processing the document extraction"
+          },
+          "ExtractionDate": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Extractiondate",
+            "description": "The datetime the extraction process ended"
+          }
+        },
+        "type": "object",
+        "required": [
+          "DocumentGuid",
+          "ProcessingTime",
+          "ExtractionDate"
+        ],
+        "title": "DocumentValidationResult",
+        "description": "A database model representing the validation result of a document.\n\nAttributes:\n    RequestId (str): The unique identifier of the validation request.\n    DocumentGuid (str): The name of the validated document.\n    Properties (list[PropertyValidationResult]): The list of property validation results.\n    ErrorCode (int | None): Error code if processing failed.\n    ErrorMessage (str | None): Error message if processing failed.\n    ProcessingTime (float): Total time it took for processing the document extraction.\n    ExtractionDate (datetime): The datetime the extraction process ended."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "MichrazRequest": {
+        "properties": {
+          "michrazId": {
+            "type": "string",
+            "title": "Michrazid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "michrazId"
+        ],
+        "title": "MichrazRequest",
+        "description": "Request model for processing a Michraz.\n\nAttributes:\n    michrazId (str): The unique identifier of the michraz."
+      },
+      "ProcessMichrazErrorResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "error_type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "error_type",
+          "message"
+        ],
+        "title": "ProcessMichrazErrorResponse",
+        "description": "Response model for errors occurring during Michraz processing.\n\nAttributes:\n    status (str): The status of the request (e.g., \"error\").\n    error_type (str): The type of error (e.g., \"validation_error\", \"runtime_error\", \"internal_error\").\n    message (str): A detailed error message."
+      },
+      "ProcessMichrazResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message"
+        ],
+        "title": "ProcessMichrazResponse",
+        "description": "Response model for successfully accepting a Michraz for processing.\n\nAttributes:\n    status (str): The status of the request (e.g., \"accepted\").\n    message (str): A message describing the result."
+      },
+      "PropertyValidationResult": {
+        "properties": {
+          "PropertyName": {
+            "type": "string",
+            "title": "Propertyname",
+            "description": "The name of the property being validated"
+          },
+          "SendValue": {
+            "type": "string",
+            "title": "Sendvalue",
+            "description": "The value sent for validation"
+          },
+          "ExtractValue": {
+            "type": "string",
+            "title": "Extractvalue",
+            "description": "The value extracted from the document"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "success",
+              "failure",
+              "notice"
+            ],
+            "title": "Status",
+            "description": "The validation status (e.g., success, failure)"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Detailed validation message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "PropertyName",
+          "SendValue",
+          "ExtractValue",
+          "status",
+          "message"
+        ],
+        "title": "PropertyValidationResult",
+        "description": "The result of validating a specific property of a document.\n\nAttributes:\n    PropertyName (str): The name of the property being validated.\n    SendValue (str): The expected value sent for validation.\n    ExtractValue (str): The actual value extracted from the document.\n    status (Literal[\"success\", \"failure\"]): The validation status.\n    message (str): Detailed validation message."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
